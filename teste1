@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist de Inspeção de Frota</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#182235;background:#f3f5f8}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;max-width:900px;margin-inline:auto}
+header{background:#17345b;color:white;padding:20px;border-radius:16px;margin-bottom:14px}
+h1{font-size:1.35rem;margin:0 0 6px}
+header p{margin:0;color:#dbe7f6;font-size:.92rem}
+.card{background:white;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 2px 8px #14213d12}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:.82rem;font-weight:650;margin-bottom:5px}
+input,textarea,select{font:inherit;width:100%;padding:10px;border:1px solid #cbd3df;border-radius:9px;background:white}
+textarea{min-height:65px;resize:vertical}
+.progress{height:10px;background:#e1e7ef;border-radius:99px;overflow:hidden;margin:8px 0}
+#bar{height:100%;width:0;background:#21865b;transition:width .2s}
+.group-title{font-size:1.05rem;margin:0 0 10px;color:#17345b}
+.item{border:1px solid #e0e5ec;border-radius:12px;padding:12px;margin:9px 0}
+.item-top{display:flex;gap:10px;align-items:flex-start}
+.code{font-size:.75rem;font-weight:800;color:#17345b;background:#eaf0f8;padding:4px 7px;border-radius:6px;white-space:nowrap}
+.item-name{font-weight:700;line-height:1.3;flex:1}
+.item-desc{font-size:.86rem;color:#526071;margin:7px 0 10px}
+.statuses{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.statuses button,.actions button{border:1px solid #cbd3df;border-radius:99px;padding:9px 5px;font-weight:700;background:#f8fafc;color:#273449;cursor:pointer}
+.statuses button.active[data-v="Conforme"]{background:#ccebd4;border-color:#62b77a}
+.statuses button.active[data-v="Não Conforme"]{background:#ffd4d8;border-color:#ec929c}
+.statuses button.active[data-v="Não se aplica"]{background:#e2e5e9;border-color:#aeb5bf}
+.note{margin-top:8px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions button{padding:12px;border-radius:9px}
+.primary{background:#17345b!important;color:white!important;border-color:#17345b!important}
+.small{font-size:.8rem;color:#687589}
+footer{text-align:center;padding:15px;color:#64748b;font-size:0.85rem;margin-top:20px;border-top:1px solid #e2e8f0}
+button:disabled{opacity:.6;cursor:wait}
+body.pdf-export{background:white;max-width:900px;margin:auto;padding:10px}
+body.pdf-export .actions,body.pdf-export > p.small{display:none!important}
+body.pdf-export .card,body.pdf-export .item{box-shadow:none;break-inside:avoid}
+body.pdf-export header{background:#17345b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.pdf-export .statuses button.active{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+/* Relatório visual */
+#reportScreen{display:none}
+.report-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.report-head h2{margin:0;color:#17345b}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metric{padding:12px;border-radius:12px;text-align:center;background:#f5f7fb;border:1px solid #e1e7ef}
+.metric strong{display:block;font-size:1.65rem;line-height:1.2}
+.metric.ok strong{color:#16834b}.metric.bad strong{color:#c62836}.metric.na strong{color:#697386}
+.moto-wrap{border:1px solid #d9e1ec;border-radius:14px;padding:8px;background:linear-gradient(180deg,#fff,#f8fafc);overflow:hidden}
+.moto-svg{display:block;width:100%;height:auto;min-width:640px}
+.moto-scroll{overflow-x:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;padding:8px 2px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dot.ok{background:#20a45a}.dot.bad{background:#dc3545}.dot.na{background:#9299a5}.dot.pending{background:#cbd5e1}
+.pending-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+.pending-table{width:100%;border-collapse:collapse;font-size:.86rem}
+.pending-table th,.pending-table td{padding:8px;border-bottom:1px solid #e3e8ef;text-align:left;vertical-align:top}
+.pending-table th{background:#f1f5f9;color:#24334a}
+.status-pill{display:inline-block;border-radius:99px;padding:3px 8px;font-weight:750;font-size:.75rem;white-space:nowrap}
+.status-pill.bad{background:#ffe0e3;color:#a51e2b}.status-pill.ok{background:#d9f4e2;color:#146c3a}.status-pill.na{background:#e7eaf0;color:#596273}.status-pill.pending{background:#eef2f7;color:#596273}
+.report-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.report-actions button,.finish-actions button{border:1px solid #cbd3df;border-radius:9px;padding:12px;font-weight:750;background:#f8fafc;color:#273449;cursor:pointer}
+.finish-actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:14px}
+.report-note{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:620px){.metrics{grid-template-columns:repeat(3,1fr)}.metric{padding:9px 4px}.metric strong{font-size:1.35rem}.pending-grid{grid-template-columns:1fr}.report-actions{grid-template-columns:1fr}.pending-table{font-size:.78rem}}
+body.pdf-export #reportScreen{display:block!important}
+body.pdf-export #checklist,body.pdf-export #formScreen,body.pdf-export #reportScreen~*{display:none!important}
+
+@media(max-width:520px){body{padding:9px}.fields{grid-template-columns:1fr}.statuses button{font-size:.82rem}.actions{grid-template-columns:1fr}}
+@media print{body{background:white;max-width:none}.actions{display:none}.card,.item{box-shadow:none;break-inside:avoid}header{background:#17345b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}footer{border-top:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Checklist de Inspeção da Frota</h1>
+<p>Preencha pelo celular durante a inspeção. O progresso fica salvo neste aparelho/navegador.</p>
+</header>
+<main id="formScreen">
+<section class="card">
+<div class="fields">
+<div><label for="responsavel">Colaborador responsável</label><input id="responsavel" value="" placeholder="Digite o nome..." autocomplete="name"></div>
+<div><label for="frota">Frota / Veículo</label><select id="frota" required>
+<option value="">Selecione a frota...</option>
+<option>2017</option><option>2015</option><option>2011</option><option>1083</option>
+<option>951</option><option>947</option><option>944</option><option>938</option>
+<option>852</option><option>788</option><option>786</option><option>694</option>
+</select></div>
+<div><label for="data">Data da inspeção</label><input id="data" type="date"></div>
+</div>
+<div style="margin-top:14px;font-weight:750"><span id="count">0 de 25 itens avaliados</span></div>
+<div class="progress"><div id="bar"></div></div>
+<div class="small">Marque Conforme, Não Conforme ou Não se aplica. Registre os defeitos no campo de observações.</div>
+</section>
+<div id="checklist"></div>
+<section class="card"><h2 class="group-title">Resumo / observações gerais</h2><textarea id="geral" placeholder="Anotações adicionais..."></textarea></section>
+<section class="card actions">
+<button class="primary" id="sharePdfButton" onclick="sharePDF()">📄 Compartilhar checklist em PDF</button>
+<button onclick="exportCSV()">Exportar checklist (CSV)</button>
+<button onclick="clearAll()">Limpar respostas</button>
+<button onclick="shareSummary()">Compartilhar resumo</button>
+</section>
+<section class="card finish-actions"><button class="primary" id="finishButton" onclick="finishInspection()">✓ Finalizar inspeção e gerar relatório visual</button></section>
+<p class="small">Importante: os dados são guardados localmente neste navegador. Para compartilhar o mesmo checklist entre pessoas/aparelhos e centralizar respostas, publique-o numa plataforma online com armazenamento compartilhado.</p>
+</main>
+<section id="reportScreen">
+  <header><h1>Relatório da Inspeção</h1><p>Honda NXR Bros 160 • Referência visual 2016</p></header>
+  <section class="card report-head"><div><h2>Checklist de Inspeção da Frota</h2><div class="small" id="reportMeta"></div></div><span class="status-pill ok">Inspeção finalizada</span></section>
+  <section class="card metrics">
+    <div class="metric ok"><strong id="metricOk">0</strong>Conformes</div>
+    <div class="metric bad"><strong id="metricBad">0</strong>Não conformes</div>
+    <div class="metric na"><strong id="metricNa">0</strong>Não se aplica</div>
+  </section>
+  <section class="card"><h2 class="group-title">Mapa visual da Bros 160</h2><div class="legend"><span><i class="dot ok"></i> Conforme</span><span><i class="dot bad"></i> Não conforme</span><span><i class="dot na"></i> Não se aplica</span><span><i class="dot pending"></i> Não avaliado</span></div><div class="moto-wrap"><div class="moto-scroll"><svg id="motoSvg" class="moto-svg" viewBox="0 0 1000 500" role="img" aria-label="Ilustração lateral esquemática de uma motocicleta Bros 160 com pontos de inspeção"><defs><linearGradient id="tank" x1="0" x2="1"><stop stop-color="#f8fafc"/><stop offset=".55" stop-color="#aeb8c5"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs>
+  <ellipse cx="500" cy="438" rx="390" ry="18" fill="#dce2e9"/>
+  <g fill="#202a36" stroke="#111827" stroke-width="7"><circle cx="235" cy="350" r="105"/><circle cx="235" cy="350" r="72" fill="#cbd5e1" stroke-width="5"/><circle cx="235" cy="350" r="18" fill="#64748b"/><circle cx="755" cy="350" r="105"/><circle cx="755" cy="350" r="72" fill="#cbd5e1" stroke-width="5"/><circle cx="755" cy="350" r="18" fill="#64748b"/></g>
+  <g stroke="#475569" stroke-width="5" fill="none"><path d="M235 245V455M130 350H340M755 245V455M650 350H860"/><path d="M235 350L400 260L560 330L755 350L620 210L520 250L400 260" stroke-width="12"/><path d="M620 210L700 120L755 350" stroke-width="14"/><path d="M700 120L750 95" stroke-width="8"/></g>
+  <path d="M365 230 Q405 185 500 190 L610 215 Q650 230 620 260 L515 280 L400 270Z" fill="url(#tank)" stroke="#1f2937" stroke-width="7"/><path d="M360 220 Q300 185 255 205 L330 245 L430 250" fill="#202a36" stroke="#111827" stroke-width="7"/><path d="M425 185 Q480 145 575 175 L625 205 L540 220 L430 215Z" fill="#111827" stroke="#111827" stroke-width="6"/><path d="M430 220L600 220L560 295L430 300L380 265Z" fill="#e5e7eb" stroke="#374151" stroke-width="7"/><path d="M445 230L560 230L530 260L430 265Z" fill="#dc3545" stroke="#991b1b" stroke-width="3"/><path d="M400 275L500 280L465 350L360 335Z" fill="#374151" stroke="#111827" stroke-width="7"/><path d="M520 285L610 290L650 350L560 350Z" fill="#64748b" stroke="#1f2937" stroke-width="7"/><path d="M680 140L735 180L755 350" stroke="#94a3b8" stroke-width="18" fill="none"/><path d="M695 140L740 125L770 155L730 170Z" fill="#f8fafc" stroke="#1f2937" stroke-width="6"/><path d="M725 125L735 95L755 90L750 125Z" fill="#facc15" stroke="#1f2937" stroke-width="5"/><path d="M245 245L320 230L370 260" stroke="#111827" stroke-width="12" fill="none"/><path d="M230 250L190 215L155 220" stroke="#111827" stroke-width="7" fill="none"/><path d="M170 220L145 185" stroke="#111827" stroke-width="5" fill="none"/><path d="M550 300L590 375L665 390" stroke="#111827" stroke-width="10" fill="none"/><path d="M250 350L400 350L460 320" stroke="#94a3b8" stroke-width="8" fill="none"/><path d="M400 350L445 375" stroke="#64748b" stroke-width="7" fill="none"/></g>
+  <g id="motoCallouts"></g>
+  <text x="500" y="480" text-anchor="middle" fill="#64748b" font-size="18" font-weight="700">Vista lateral esquemática — Bros 160 (2016)</text>
+ </svg></div></div><p class="small">Ilustração esquemática para localização dos componentes. A lista abaixo contém todos os itens avaliados.</p></section>
+  <section class="pending-grid"><div class="card"><h2 class="group-title">Detalhes das pendências</h2><div id="pendingList"></div></div><div class="card"><h2 class="group-title">Observações gerais</h2><div id="reportGeneral" class="report-note"></div></div></section>
+  <section class="card"><h2 class="group-title">Resultado completo da inspeção</h2><div id="fullResults"></div></section>
+  <section class="card report-actions"><button class="primary" onclick="shareReportPDF()">📄 Baixar / compartilhar relatório PDF</button><button onclick="backToChecklist()">← Voltar ao checklist</button></section>
+</section>
+<footer>Sistema desenvolvido por <strong>David</strong></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+const groups = [
+["01 - VISÃO GERAL",[
+["01.01","Banco","BANCO: VERIFICAR CONSERVAÇÃO DO BANCO (TROCAR, SE NECESSÁRIO)"],
+["01.02","Retrovisores","RETROVISORES: VERIFICAR ESPELHOS E FIXAÇÃO (TROCAR, SE NECESSÁRIO)"],
+["01.03","Funilaria","FUNILARIA: VERIFICAR TRINCAS, DESGASTES E AVARIAS EM GERAL NO TANQUE / ESCAPE / CHASSI"],
+["01.04","Carenagens","CARENAGENS: VERIFICAR A CONSERVAÇÃO DAS ABAS LATERAIS E IDENTIFICAR AVARIAS, COMO PEÇAS QUEBRADAS"],
+["01.05","Cabos","CABOS: VERIFICAR CONSERVAÇÃO DO CABO DA EMBREAGEM E DO FREIO (TROCAR, SE NECESSÁRIO)"]
+]],
+["02 - SISTEMA DE RODAGEM",[
+["02.01","Pneus","PNEUS: VERIFICAR CONSERVAÇÃO E CALIBRAÇÃO DOS PNEUS"],
+["02.02","Rodas","RODAS: VERIFICAR CONSERVAÇÃO DOS ROLAMENTOS DAS RODAS E REALIZAR LIMPEZA DAS RODAS"]
+]],
+["03 - MOTOR",[
+["03.01","Ruídos","RUÍDOS: VERIFICAR E IDENTIFICAR RUÍDOS ANORMAIS NO MOTOR (ABRIR A TAMPA DA VÁLVULA SE NECESSÁRIO)"],
+["03.02","Vazamento no motor","VAZAMENTO NO MOTOR: VERIFICAR SE EXISTEM VAZAMENTOS DE ÓLEO OU OUTROS FLUIDOS NO MOTOR"]
+]],
+["04 - SUSPENSÃO",[
+["04.01","Balanças","BALANÇAS: VERIFICAR DESGASTE DOS ROLAMENTOS E BUCHAS (TROCAR, SE NECESSÁRIO)"],
+["04.02","Amortecedor","AMORTECEDOR: VERIFICAR CONSERVAÇÃO DOS CILINDROS DAS BENGALAS E SANFONAS (TROCAR, SE NECESSÁRIO)"]
+]],
+["05 - TRAÇÃO",[
+["05.01","Transmissão","TRANSMISSÃO: VERIFICAR CONSERVAÇÃO DO KIT DE TRANSMISSÃO - CORRENTE, PINHÃO E COROA"],
+["05.02","Marchas","MARCHAS: VERIFICAR FUNCIONAMENTO GERAL DAS MARCHAS"]
+]],
+["07 - SISTEMA DE FREIO",[
+["07.01","Freios","FREIOS: FAZER REGULAGEM DOS FREIOS"],
+["07.02","Lonas","LONAS: VERIFICAR DESGASTE DAS LONAS (TROCAR, SE NECESSÁRIO)"],
+["07.03","Pastilhas","PASTILHAS: VERIFICAR DESGASTE DAS PASTILHAS (TROCAR, SE NECESSÁRIO)"]
+]],
+["09 - LUBRIFICAÇÃO",[
+["09.01","Motor","MOTOR: VERIFICAR NÍVEL DO ÓLEO DO MOTOR / TROCAR ÓLEO DO MOTOR"],
+["09.02","Freios","FREIOS: VERIFICAR VAZAMENTO DE ÓLEO DO FLUIDO DO FREIO"],
+["09.03","Amortecedor","AMORTECEDOR: VERIFICAR VAZAMENTO NOS RETENTORES DE BENGALA"]
+]],
+["08 - SISTEMA ELÉTRICO",[
+["08.07","Partida da moto","PARTIDA: VERIFICAR O FUNCIONAMENTO DA PARTIDA DA MOTO (MOTO PEGA NA PARTIDA)"],
+["08.01","Painel","PAINEL: REALIZAR TESTE E VERIFICAR FUNCIONAMENTO DO INDICADOR DE COMBUSTÍVEL E VELOCÍMETRO"],
+["08.02","Farol","FAROL: REALIZAR TESTE E VERIFICAR FUNCIONAMENTO DO FAROL ALTO E BAIXO"],
+["08.03","Buzina","BUZINA: REALIZAR TESTE E VERIFICAR FUNCIONAMENTO DA BUZINA"],
+["08.04","Luz de freio","LUZ DE FREIO: REALIZAR TESTE E VERIFICAR FUNCIONAMENTO DA LUZ DE FREIO"],
+["08.05","Setas","SETAS: REALIZAR TESTE E VERIFICAR FUNCIONAMENTO DAS SETAS"]
+]]
+];
+const total=groups.reduce((n,g)=>n+g[1].length,0);
+const root=document.getElementById('checklist');
+groups.forEach(([group,items])=>{
+ const section=document.createElement('section');section.className='card';
+ const h=document.createElement('h2');h.className='group-title';h.textContent=group;section.appendChild(h);
+ items.forEach(([code,name,desc])=>{
+  const item=document.createElement('div');item.className='item';item.dataset.code=code;item.dataset.name=name;item.dataset.desc=desc;
+  item.innerHTML=`<div class="item-top"><span class="code">${code}</span><div class="item-name">${name}</div></div><div class="item-desc">${desc}</div><div class="statuses">${['Conforme','Não Conforme','Não se aplica'].map(v=>`<button type="button" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}</div><div class="note"><label>Observações / pendências</label><input class="obs" placeholder="Ex.: peça quebrada, vazamento..." /></div>`;
+  item.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{item.querySelectorAll('button').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-pressed','false')});btn.classList.add('active');btn.setAttribute('aria-pressed','true');update()}));
+  item.querySelector('.obs').addEventListener('input',update);section.appendChild(item);
+ });root.appendChild(section);
+});
+// A data começa em branco para cada nova versão do checklist.
+function update(){let done=0;document.querySelectorAll('.item').forEach(i=>{if(i.querySelector('.active'))done++});document.getElementById('count').textContent=`${done} de ${total} itens avaliados`;document.getElementById('bar').style.width=(done/total*100)+'%';save()}
+function save(){try{const data={responsavel:document.getElementById('responsavel').value,frota:document.getElementById('frota').value,data:document.getElementById('data').value,geral:document.getElementById('geral').value,items:[...document.querySelectorAll('.item')].map(i=>({code:i.dataset.code,status:i.querySelector('.active')?.dataset.v||'',obs:i.querySelector('.obs').value}))};localStorage.setItem('frotaChecklistGeral_v3_limpo',JSON.stringify(data))}catch(e){}}
+function load(){try{localStorage.removeItem('frotaChecklistGeral_v2');const d=JSON.parse(localStorage.getItem('frotaChecklistGeral_v3_limpo')||'null');if(!d)return;['responsavel','frota','data','geral'].forEach(k=>{if(d[k]!==undefined)document.getElementById(k).value=d[k]});(d.items||[]).forEach(x=>{const i=[...document.querySelectorAll('.item')].find(el=>el.dataset.code===x.code);if(!i)return;const b=[...i.querySelectorAll('button')].find(el=>el.dataset.v===x.status);if(b){b.classList.add('active');b.setAttribute('aria-pressed','true')}i.querySelector('.obs').value=x.obs||''});update()}catch(e){}}
+['responsavel','frota','data','geral'].forEach(k=>document.getElementById(k).addEventListener('input',save));
+document.getElementById('frota').addEventListener('change',save);
+function exportCSV(){const rows=[['Código','Grupo','Item','Status','Observações','Responsável','Frota','Data']];document.querySelectorAll('.item').forEach(i=>{rows.push([i.dataset.code,i.closest('.card').querySelector('h2').textContent,i.dataset.name,i.querySelector('.active')?.dataset.v||'Não avaliado',i.querySelector('.obs').value,document.getElementById('responsavel').value,document.getElementById('frota').value,document.getElementById('data').value])});const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}));a.download='checklist_frota_'+(document.getElementById('frota').value||'geral')+'.csv';a.click();URL.revokeObjectURL(a.href)}
+function clearAll(){if(!confirm('Apagar todas as respostas deste aparelho?'))return;document.querySelectorAll('.item').forEach(i=>{i.querySelectorAll('button').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-pressed','false')});i.querySelector('.obs').value=''});document.getElementById('responsavel').value='';document.getElementById('frota').value='';document.getElementById('geral').value='';localStorage.removeItem('frotaChecklistGeral_v3_limpo');update()}
+async function sharePDF(){const botao=document.getElementById('sharePdfButton');if(!window.html2pdf){alert('Não foi possível carregar o gerador de PDF. Verifique sua internet e tente novamente.');return}const frota=document.getElementById('frota').value||'geral';const nomeArquivo=`Checklist_Frota_${frota}.pdf`;try{botao.disabled=true;botao.textContent='Gerando PDF...';save();document.body.classList.add('pdf-export');const opcoes={margin:[8,8,8,8],filename:nomeArquivo,image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['.item']}};const pdfBlob=await html2pdf().set(opcoes).from(document.body).outputPdf('blob');document.body.classList.remove('pdf-export');const arquivo=new File([pdfBlob],nomeArquivo,{type:'application/pdf'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[arquivo]})){await navigator.share({title:'Checklist de Inspeção da Frota',text:`Checklist da frota ${frota}`,files:[arquivo]})}else{const url=URL.createObjectURL(pdfBlob);const link=document.createElement('a');link.href=url;link.download=nomeArquivo;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);alert('O PDF foi baixado. Abra o arquivo e utilize a opção Compartilhar para enviá-lo ao WhatsApp.')}}catch(erro){if(erro.name!=='AbortError'){console.error('Erro ao gerar PDF:',erro);alert('Não foi possível gerar ou compartilhar o PDF. Verifique sua conexão e tente novamente.')}}finally{document.body.classList.remove('pdf-export');botao.disabled=false;botao.textContent='📄 Compartilhar checklist em PDF'}}
+async function shareSummary(){const lines=[`Checklist Frota: ${document.getElementById('frota').value||'Não informada'}`,`Responsável: ${document.getElementById('responsavel').value||'Não informado'}`,`Data: ${document.getElementById('data').value}`];document.querySelectorAll('.item').forEach(i=>{const s=i.querySelector('.active')?.dataset.v||'Não avaliado';const o=i.querySelector('.obs').value;lines.push(`${i.dataset.code} ${i.dataset.name}: ${s}${o?' — '+o:''}`)});if(document.getElementById('geral').value)lines.push('Observações gerais: '+document.getElementById('geral').value);const txt=lines.join('\n');try{if(navigator.share){await navigator.share({title:'Checklist de inspeção',text:txt})}else{await navigator.clipboard.writeText(txt);alert('Resumo copiado. Cole no WhatsApp ou onde preferir.')}}catch(e){}}
+
+const visualMap={
+ '01.01':{label:'Banco',x:470,y:195,tx:430,ty:65,side:'top'},
+ '01.02':{label:'Retrovisores',x:735,y:95,tx:825,ty:45,side:'right'},
+ '01.03':{label:'Funilaria',x:515,y:250,tx:485,ty:420,side:'bottom'},
+ '01.04':{label:'Abas laterais',x:465,y:285,tx:330,ty:425,side:'bottom'},
+ '01.05':{label:'Cabos',x:685,y:155,tx:850,ty:115,side:'right'},
+ '02.01':{label:'Pneus',x:755,y:350,tx:870,ty:350,side:'right'},
+ '02.02':{label:'Rodas',x:235,y:350,tx:95,ty:350,side:'left'},
+ '03.01':{label:'Ruídos do motor',x:515,y:320,tx:505,ty:465,side:'bottom'},
+ '03.02':{label:'Vazamento no motor',x:535,y:330,tx:620,ty:455,side:'bottom'},
+ '04.01':{label:'Balanças',x:410,y:350,tx:350,ty:390,side:'left'},
+ '04.02':{label:'Amortecedor',x:690,y:270,tx:850,ty:260,side:'right'},
+ '05.01':{label:'Transmissão',x:360,y:350,tx:100,ty:420,side:'left'},
+ '05.02':{label:'Marchas',x:500,y:340,tx:590,ty:420,side:'bottom'},
+ '07.01':{label:'Freios',x:755,y:350,tx:890,ty:405,side:'right'},
+ '07.02':{label:'Lonas',x:755,y:350,tx:850,ty:455,side:'right'},
+ '07.03':{label:'Pastilhas',x:755,y:350,tx:920,ty:305,side:'right'},
+ '09.01':{label:'Óleo do motor',x:535,y:320,tx:660,ty:465,side:'bottom'},
+ '09.02':{label:'Fluido de freio',x:700,y:150,tx:870,ty:175,side:'right'},
+ '09.03':{label:'Retentores',x:690,y:270,tx:850,ty:220,side:'right'},
+ '08.07':{label:'Partida',x:520,y:330,tx:475,ty:455,side:'bottom'},
+ '08.01':{label:'Painel',x:700,y:135,tx:840,ty:75,side:'right'},
+ '08.02':{label:'Farol',x:735,y:125,tx:875,ty:125,side:'right'},
+ '08.03':{label:'Buzina',x:675,y:160,tx:850,ty:150,side:'right'},
+ '08.04':{label:'Luz de freio',x:250,y:245,tx:90,ty:245,side:'left'},
+ '08.05':{label:'Setas',x:710,y:175,tx:865,ty:195,side:'right'}
+};
+function statusClass(status){return status==='Conforme'?'ok':status==='Não Conforme'?'bad':status==='Não se aplica'?'na':'pending'}
+function safeText(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function finishInspection(){
+ const items=[...document.querySelectorAll('.item')];const missing=items.filter(i=>!i.querySelector('.active'));
+ if(missing.length){alert(`Ainda existem ${missing.length} item(ns) sem avaliação. Complete todos os itens antes de finalizar.`);missing[0].scrollIntoView({behavior:'smooth',block:'center'});return}
+ save();buildReport();document.getElementById('formScreen').style.display='none';document.getElementById('reportScreen').style.display='block';window.scrollTo({top:0,behavior:'smooth'});
+}
+function buildReport(){
+ const items=[...document.querySelectorAll('.item')].map(i=>({code:i.dataset.code,name:i.dataset.name,desc:i.dataset.desc,status:i.querySelector('.active')?.dataset.v||'',obs:i.querySelector('.obs').value.trim(),group:i.closest('.card').querySelector('h2').textContent}));
+ const counts={ok:items.filter(i=>i.status==='Conforme').length,bad:items.filter(i=>i.status==='Não Conforme').length,na:items.filter(i=>i.status==='Não se aplica').length};
+ document.getElementById('metricOk').textContent=counts.ok;document.getElementById('metricBad').textContent=counts.bad;document.getElementById('metricNa').textContent=counts.na;
+ const date=document.getElementById('data').value;const dateText=date?date.split('-').reverse().join('/'):'Não informada';
+ document.getElementById('reportMeta').textContent=`Frota: ${document.getElementById('frota').value||'Não informada'}  •  Responsável: ${document.getElementById('responsavel').value||'Não informado'}  •  Data: ${dateText}`;
+ document.getElementById('reportGeneral').textContent=document.getElementById('geral').value.trim()||'Nenhuma observação geral registrada.';
+ const pending=items.filter(i=>i.status==='Não Conforme');
+ document.getElementById('pendingList').innerHTML=pending.length?`<table class="pending-table"><thead><tr><th>Peça / item</th><th>Observação</th></tr></thead><tbody>${pending.map(i=>`<tr><td><strong>${safeText(i.name)}</strong><br><span class="small">${safeText(i.code)}</span></td><td>${safeText(i.obs||'Sem observação registrada')}</td></tr>`).join('')}</tbody></table>`:'<p>Nenhuma pendência identificada nesta inspeção.</p>';
+ document.getElementById('fullResults').innerHTML=`<table class="pending-table"><thead><tr><th>Item</th><th>Status</th><th>Observação</th></tr></thead><tbody>${items.map(i=>`<tr><td><strong style="color:${i.status==='Conforme'?'#16834b':i.status==='Não Conforme'?'#c62836':'#596273'}">${safeText(i.name)}</strong><br><span class="small">${safeText(i.code)}</span></td><td><span class="status-pill ${statusClass(i.status)}">${safeText(i.status)}</span></td><td>${safeText(i.obs||'—')}</td></tr>`).join('')}</tbody></table>`;
+ const svg=document.getElementById('motoCallouts');svg.innerHTML='';
+ // Todos os itens recebem um ponto colorido; somente as não conformidades ganham chamadas textuais para manter o mapa legível.
+ const used=[];
+ items.forEach(i=>{const m=visualMap[i.code];if(!m)return;const cls=statusClass(i.status);const color=cls==='ok'?'#20a45a':cls==='bad'?'#dc3545':cls==='na'?'#9299a5':'#cbd5e1';svg.insertAdjacentHTML('beforeend',`<circle cx="${m.x}" cy="${m.y}" r="${i.status==='Não Conforme'?10:6}" fill="${color}" stroke="white" stroke-width="3"/>`);});
+ const failed=items.filter(i=>i.status==='Não Conforme');
+ failed.forEach(i=>{const m=visualMap[i.code];if(!m)return;const color='#dc3545';let tx=m.tx,ty=m.ty;const anchor=m.side==='left'?'end':m.side==='right'?'start':'middle';const lineEndX=m.side==='left'?tx-7:m.side==='right'?tx-7:tx;const near=used.filter(p=>Math.abs(p.x-tx)<130&&Math.abs(p.y-ty)<34).length;ty+=near*28;used.push({x:tx,y:ty});const detail=i.obs||i.name;const label=`${m.label}: ${detail.length>25?detail.slice(0,23)+'…':detail}`;svg.insertAdjacentHTML('beforeend',`<g><path d="M ${m.x} ${m.y} L ${lineEndX} ${ty-5}" stroke="${color}" stroke-width="3" fill="none"/><circle cx="${m.x}" cy="${m.y}" r="10" fill="${color}" stroke="white" stroke-width="3"/><text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="17" font-weight="750" fill="${color}" stroke="white" stroke-width="5" paint-order="stroke">${safeText(label)}</text></g>`)});
+ if(!failed.length)svg.insertAdjacentHTML('beforeend','<text x="500" y="45" text-anchor="middle" font-size="22" font-weight="800" fill="#16834b">Nenhuma não conformidade identificada</text>');
+}
+function backToChecklist(){document.getElementById('reportScreen').style.display='none';document.getElementById('formScreen').style.display='block';window.scrollTo({top:0,behavior:'smooth'})}
+async function shareReportPDF(){if(!window.html2pdf){alert('Não foi possível carregar o gerador de PDF. Verifique sua internet e tente novamente.');return}const report=document.getElementById('reportScreen');const frota=document.getElementById('frota').value||'geral';const name=`Relatorio_Visual_Bros160_Frota_${frota}.pdf`;try{const options={margin:7,filename:name,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy'],avoid:['.card','.pending-table tr']}};const blob=await html2pdf().set(options).from(report).outputPdf('blob');const file=new File([blob],name,{type:'application/pdf'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({title:'Relatório visual da inspeção',text:`Relatório da frota ${frota}`,files:[file]})}else{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)}}catch(e){if(e.name!=='AbortError'){console.error(e);alert('Não foi possível gerar o relatório PDF.')}}}
+
+load();
+</script>
+</body>
+</html>
